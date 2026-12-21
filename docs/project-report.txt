@@ -1,0 +1,143 @@
+================================================================================
+DỰ ÁN: GEMINI TANK ARENA // HỘI ĐỒNG AI TỰ TRỊ & ĐẤU TRƯỜNG MÊ CUNG 2D
+TÀI LIỆU: MÔ TẢ KIẾN TRÚC HỆ THỐNG & BÁO CÁO SELF-DEBUGGING (7 LỖI TỒN ĐỌNG)
+================================================================================
+GHI CHÚ: Đây là báo cáo chẩn đoán lịch sử trước Stage 4. Kiến trúc và trạng thái
+hiện tại được mô tả trong README.md và STAGE4_UNIFIED_AI_AND_TACTICAL_CONTROL.md.
+Không dùng các kết luận "chưa kết nối" trong báo cáo cũ làm trạng thái hiện hành.
+
+PHẦN 1: TỔNG QUAN KIẾN TRÚC DỰ ÁN
+--------------------------------------------------------------------------------
+GEMINI TANK ARENA (Hội Đồng AI Tự Trị) là một môi trường mô phỏng chiến thuật đa
+tác tử (Multi-Agent Tactical Sandbox) chạy 100% phía trình duyệt trên một tệp
+HTML5 Canvas 2D + JavaScript thuần duy nhất, kết hợp hệ thống tìm đường không
+gian, địa hình phá hủy động và cơ chế tự tiến hóa vùng nhớ của 3 mẫu AI Gemini
+miễn phí.
+
+1.1. Ba Thực Thể AI & Học Thuyết Khởi Điểm:
+- TANK α (gemini-4-hydrogen):
+  Thiên về phòng thủ, tính góc bắn nảy tường (ricochet) 1-2 nhịp và gài bom
+  bẫy kiểm soát các chốt chặn chiến thuật.
+- TANK β (gemini-3.8-flash):
+  Thiên về cơ động, đánh úp sườn góc mù (>90 độ) và chủ động tranh chấp vật
+  phẩm hồi phục (+40 HP, +50 Khiên).
+- TANK γ (gemini-3.5-flash-lite):
+  Thiên về áp chế tầm gần, chủ động đặt bom phá vách mở đường và truy sát
+  liên tục.
+
+1.2. Chu Trình 3 Giai Đoạn Tự Trị Khép Kín:
+- Giai đoạn 1 — Thăm dò khóa súng (30 giây đầu):
+  Khóa cứng nòng pháo và kho bom; 3 xe tăng bật 12 tia LIDAR để quét mê cung,
+  tự phân loại góc nấp, ngã tư, vách phá được và lưu vào bản đồ não riêng
+  (brainMap).
+- Giai đoạn 2 — Chiến đấu tự trị & Tự sửa vùng nhớ (5 phút):
+  Mở khóa pháo và kho bom chiến thuật. Dựa trên tỷ lệ K/D, sát thương nhận vào
+  và độ chính xác, mỗi AI tự điều chỉnh bộ trọng số hành vi (NéĐạn, NảyTường,
+  NấpGóc, ĐánhSườn, DùngBom) và cập nhật trọng số mạng nơ-ron (6 -> 5 -> 4)
+  ngay trong vùng nhớ của chính mình.
+- Giai đoạn 3 — Hội đồng AI tự bỏ phiếu (Không ép buộc):
+  Hết 5 phút, từng AI tự đánh giá mức độ tự tin/hiệu suất để bỏ phiếu ĐẤU TIẾP
+  hoặc NGỒI GHẾ HỌC. AI chọn nghỉ học sẽ thoát khỏi sân đấu và xuất hiện tại
+  1 trong 4 ghế quan sát quanh khung map, chiếu tia quét phân tích trận đấu để
+  tích lũy điểm kiến thức trước khi quay lại vòng sau.
+
+1.3. Bản Đồ Địa Hình Phá Hủy & Hồi Sinh Chuẩn Hóa:
+- Hệ thống thanh vật cản mảnh đa kích thước (chiều dài 38px-150px, độ dày
+  10px-15px) chia làm 2 cấp độ bền:
+  + Vách mỏng (10px): vỡ vụn sau 1 quả bom.
+  + Bê tông cốt thép (15px): nứt vỡ sau 1 bom, phá hủy hoàn toàn sau 2 bom.
+  + Trụ lõi Titan trung tâm: bất khả xâm phạm để giữ khung chiến thuật.
+- Bom hẹn giờ 1.4s dùng để phá tường mở góc bắn hoặc chặn đuôi; xe tăng bị hạ
+  đếm ngược chính xác 5.0s và hồi sinh tại ô an toàn nhất cách xa họng súng địch.
+
+1.4. Hệ Thống Quan Trắc (Telemetry UI):
+- Khung Canvas tách bạch 6 lớp render: Nền lưới -> Bản đồ trí nhớ & vùng nguy
+  hiểm -> Vật phẩm -> Bom & đạn -> Thanh vật cản nổi khối 3D -> Xe tăng, tia
+  LIDAR, đường dẫn A*.
+- Mạng nơ-ron thu gọn (6 -> 5 -> 4) đi kèm 3 khu vực Log chuẩn 3 ô:
+  + LOG 1: Suy nghĩ tức thời của từng AI.
+  + LOG 2: Dữ liệu quét map & số lượng vách tường đã phá.
+  + LOG 3: Tham số tự chỉnh sửa & mức độ thực thi trong vùng nhớ từng AI.
+
+
+PHẦN 2: BÁO CÁO SELF-DEBUGGING (7 LỖI TỒN ĐỌNG)
+--------------------------------------------------------------------------------
+Qua rà soát logic mô phỏng, vật lý va chạm và vòng lặp trạng thái ở các mức tốc
+độ 1x, 2x, 5x, hệ thống hiện còn tồn tại 7 điểm nghẽn kỹ thuật sau:
+
+[LỖI 1 - CRITICAL] Bullet Tunneling (Đạn xuyên tường) ở tốc độ 5x
+- Khu vực: Vật lý đạn & Thanh vật cản mỏng 10px.
+- Triệu chứng: Đạn bay xuyên qua vách mỏng hoặc kẹt góc chữ L khi tua nhanh 5x.
+- Nguyên nhân: Vòng lặp vật lý nhân trực tiếp dt * speedMultiplier. Ở mức 5x,
+  quãng đường di chuyển của viên đạn trong 1 khung hình đạt 12px-16px, lớn hơn
+  độ dày 10px của thanh vật cản mảnh nên bước kiểm tra điểm bỏ qua va chạm.
+- Cách vá: Áp dụng Physics Sub-stepping với bước thời gian cố định
+  FIXED_DT = 1/120 (tối đa 8 bước con mỗi frame) và kiểm tra va chạm đoạn
+  thẳng liên tục (Continuous Ray-Segment Intersection).
+
+[LỖI 2 - CRITICAL] Phantom Wall (Bóng ma vật cản) giữa Ghế Học & Sân Đấu
+- Khu vực: brainMap & Tìm đường A*.
+- Triệu chứng: AI ngồi ghế học quay lại trận sau vẫn tưởng bức tường bị bom phá
+  ở vòng trước còn nguyên.
+- Nguyên nhân: Khi thanh vật cản bị bom phá hủy, mảng vật cản toàn cục cập nhật
+  ngay, nhưng brainMap của AI ở xa ngoài tầm LIDAR hoặc đang ngồi trên 4 ghế
+  quan sát không nhận được sự kiện xóa tường.
+- Cách vá: Đồng bộ sự kiện WALL_DESTROYED cho AI đang ngồi ghế quan sát (do
+  chúng nhìn toàn bản đồ từ trên cao) và cho phép tia LIDAR xóa cờ tường trong
+  brainMap khi tia quét xuyên qua tọa độ tường cũ.
+
+[LỖI 3 - HIGH] All-Sit Deadlock (3 AI cùng bỏ phiếu ngồi ghế)
+- Khu vực: Cơ chế bỏ phiếu Giai đoạn 3.
+- Triệu chứng: Nếu cả 3 AI cùng chọn nghỉ học, sân đấu trống rỗng, AI ngồi ghế
+  không có dữ liệu giao tranh để học.
+- Nguyên nhân: Cơ chế bỏ phiếu tôn trọng quyền tự quyết 100%, nên khi cả 3 xe
+  đều có chỉ số K/D kém và cùng chọn NGỒI GHẾ HỌC, vòng đấu kế tiếp sẽ có 0 xe
+  trên sân.
+- Cách vá: Giữ nguyên quyền tự do bỏ phiếu của từng AI, nhưng nếu kết quả bỏ
+  phiếu dẫn đến activeTanks === 0, hệ thống tự động triệu hồi Bot Huấn Luyện
+  Mục Tiêu (Sparring Drone) vào sân để các AI ngồi ghế vẫn có kịch bản thực
+  chiến để phân tích.
+
+[LỖI 4 - HIGH] Lệch pha Lưới A* và Thanh Vật Cản Mảnh (Micro-Oscillation)
+- Khu vực: Điều hướng A* & Whisker Sensor.
+- Triệu chứng: Xe tăng bị rung lắc qua lại khi đi sát mép thanh tường nằm lệch
+  tâm ô lưới.
+- Nguyên nhân: Thanh vật cản có tọa độ tự do (38px-150px), trong khi lưới A*
+  chia theo ô vuông 30x30px. Một thanh tường chỉ chiếm 30% diện tích ô lưới vẫn
+  có thể bị đánh dấu là ô thông thoáng, khiến A* dẫn xe cạ mép tường rồi cảm
+  biến va chạm đẩy ngược ra liên tục.
+- Cách vá: Tăng độ phân giải lưới điều hướng lên Sub-grid (chia nhỏ mỗi ô làm
+  2x2 ô con) và mở rộng vùng đệm va chạm (Minkowski padding) theo đúng bán kính
+  thân xe tăng.
+
+[LỖI 5 - HIGH] Tự sát chuỗi khi đặt bom phá tường trong hành lang hẹp
+- Khu vực: Logic gài bom hẹn giờ 1.4s.
+- Triệu chứng: AI đặt bom sát vách nhưng đường lùi bị kẹt bởi góc tường hoặc xe
+  khác, tự ăn sát thương nổ.
+- Nguyên nhân: Trước khi thả bom 1.4s, AI mới chỉ kiểm tra khoảng cách tới vách
+  mục tiêu mà chưa kiểm tra xem có tồn tại đường thoát A* hợp lệ ra ngoài bán
+  kính vụ nổ trong vòng 1.1s hay không.
+- Cách vá: Bắt buộc mô phỏng trước lộ trình rút lui
+  (escapePath.length * cellDist / tankSpeed < 1.05s) trước khi kích hoạt lệnh
+  đặt bom; nếu bị chặn đường lùi thì chuyển sang bắn nảy tường.
+
+[LỖI 6 - MEDIUM] Log Thrashing & Tụt FPS khi chuyển Tab trình duyệt
+- Khu vực: 3 bảng Log & Vòng lặp thời gian dt.
+- Triệu chứng: Chữ trong 3 ô Log nhấp nháy quá nhanh ở tốc độ 5x; mảng mảnh vỡ
+  phình to nếu dt nhảy vọt khi ẩn tab.
+- Nguyên nhân: Bộ đếm cập nhật UI Log gắn với thời gian mô phỏng thay vì thời
+  gian thực, khiến chữ đổi liên tục 15-20 lần/giây ở 5x.
+- Cách vá: Khóa trần dt <= 0.05s và giới hạn tần suất làm mới văn bản của 3
+  bảng Log theo thời gian thực (350ms/lần), chỉ đẩy ngay các sự kiện đột biến
+  (hạ gục, phá tường, tự sửa vùng nhớ).
+
+[LỖI 7 - MEDIUM] Mất trí nhớ tiến hóa khi tải lại trang (F5)
+- Khu vực: Vùng nhớ trọng số & tham số AI.
+- Triệu chứng: Toàn bộ trọng số mạng nơ-ron và điểm học tập bị reset về 0 khi
+  tải lại trình duyệt.
+- Nguyên nhân: Trọng số mạng nơ-ron và bộ tham số chiến thuật mà 3 AI tự tinh
+  chỉnh qua nhiều vòng chỉ lưu trong biến bộ nhớ tạm (RAM).
+- Cách vá: Tự động lưu snapshot vùng nhớ của gemini-4-hydrogen, gemini-3.8-flash
+  và gemini-3.5-flash-lite vào localStorage sau mỗi phiên bỏ phiếu Hội đồng, kèm
+  nút Reset Não AI khi muốn đưa cả 3 về trạng thái nguyên bản.
+================================================================================

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#080d12" />
+<meta name="description" content="GEMINI TANK ARENA — browser-only autonomous tank combat simulator." />
+<title>GEMINI TANK ARENA — Autonomous Combat Simulator</title>
+<link rel="icon" href="assets/arena-mark.svg" type="image/svg+xml" />
+<link rel="preload" href="assets/arena-mark.svg" as="image" type="image/svg+xml" />
+<link rel="stylesheet" href="css/arena-ui.css" />
+</head>
+<body>
+<div class="app">
+  <!-- HEADER & CONTROLS -->
+  <div class="card masthead">
+    <div class="header-top">
+      <div class="brand">
+        <img class="brand-mark" src="assets/arena-mark.svg" alt="" width="50" height="50" />
+        <div class="title-wrap">
+          <div class="eyebrow"><span class="live-dot"></span> AUTONOMOUS COMBAT SIMULATOR <span class="eyebrow-divider">/</span> BROWSER-ONLY</div>
+          <h1>GEMINI <span>TANK ARENA</span></h1>
+          <div class="title-subline">HỘI ĐỒNG AI TỰ TRỊ <span>•</span> 3 ĐẤU THỦ <span>•</span> 1 CHIẾN TRƯỜNG</div>
+          <div id="phaseBadge" class="phase-pill recon">VÒNG 1 • GIAI ĐOẠN 1: KHÓA SÚNG THĂM DÒ ĐỊA HÌNH (30s)</div>
+        </div>
+      </div>
+      <div class="persist-status" id="persistStatus"><span class="status-pulse"></span>Bộ nhớ não: Sẵn sàng</div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="timer-box">
+        <span class="timer-icon" aria-hidden="true">◷</span>
+        <span id="timerLabel">THĂM DÒ CÒN:</span>
+        <span id="timerVal" class="timer-val">00:30</span>
+      </div>
+      <div class="control-group map-controls">
+        <button id="btnNewMap" class="button-primary"><span aria-hidden="true">＋</span> Tạo Map Mới</button>
+        <div class="speed-control" aria-label="Tốc độ mô phỏng">
+          <span class="control-caption">TỐC ĐỘ</span>
+          <button class="speed-btn active" data-speed="1">1×</button>
+          <button class="speed-btn" data-speed="2">2×</button>
+          <button class="speed-btn" data-speed="5">5×</button>
+        </div>
+      </div>
+      <div class="control-group match-controls">
+        <button id="btnForceVote" class="button-vote">Bỏ phiếu ngay <span aria-hidden="true">↗</span></button>
+        <button id="btnSound">◖)) SFX: Bật</button>
+        <button id="btnExportTelemetry">⇩ Xuất Báo Cáo JSON</button>
+        <button id="btnResetBrain" class="danger">↺ RESET AI BRAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card provider-panel">
+    <details>
+      <summary><span class="provider-summary-icon">⌘</span><span>CẤU HÌNH AI PROVIDER <small>API RIÊNG CHO TỪNG TANK</small></span><span class="summary-chevron" aria-hidden="true">⌄</span></summary>
+      <p class="provider-note">Mặc định mỗi Tank dùng AI nội bộ. Nhập API riêng để chuyển Tank đó sang AI online. API key chỉ giữ trong RAM của tab hiện tại, không lưu vào GitHub, localStorage hay log.</p>
+      <div class="provider-grid">
+        <section class="provider-card" data-provider-tank="alpha"><h3>TANK α — gemini-4-hydrogen</h3><label>Provider<select data-field="provider"><option value="default">AI nội bộ (gemini-4-hydrogen)</option><option value="empty">Tắt Slot (Trống / Không tham chiến)</option><option value="gemini">Google Gemini API</option><option value="openai">OpenAI API</option><option value="anthropic">Anthropic Claude API</option></select></label><label>Model<input data-field="model" placeholder="Ví dụ: gemini-2.0-flash"></label><label>API Key<input data-field="key" type="password" autocomplete="off" placeholder="Chỉ cần khi dùng API"></label><div class="provider-actions"><button type="button" data-action="apply">Áp dụng α</button><button type="button" data-action="disconnect">Ngắt API (Về mặc định)</button></div><span class="provider-status">Đang dùng gemini-4-hydrogen</span><span class="provider-latency">Latency: — ms</span></section>
+        <section class="provider-card" data-provider-tank="beta"><h3>TANK β — GPT-style Local Planner</h3><label>Provider<select data-field="provider"><option value="default">AI nội bộ (GPT-style Local Planner)</option><option value="empty">Tắt Slot (Trống / Không tham chiến)</option><option value="openai">OpenAI API</option><option value="gemini">Google Gemini API</option><option value="anthropic">Anthropic Claude API</option></select></label><label>Model<input data-field="model" placeholder="Ví dụ: gpt-4.1-mini"></label><label>API Key<input data-field="key" type="password" autocomplete="off" placeholder="Chỉ cần khi dùng API"></label><div class="provider-actions"><button type="button" data-action="apply">Áp dụng β</button><button type="button" data-action="disconnect">Ngắt API (Về mặc định)</button></div><span class="provider-status">Đang dùng GPT-style Local Planner</span><span class="provider-latency">Latency: — ms</span></section>
+        <section class="provider-card" data-provider-tank="gamma"><h3>TANK γ — Aggressive Breacher Local AI</h3><label>Provider<select data-field="provider"><option value="default">AI nội bộ (Aggressive Breacher Local AI)</option><option value="empty">Tắt Slot (Trống / Không tham chiến)</option><option value="anthropic">Anthropic Claude API</option><option value="openai">OpenAI API</option><option value="gemini">Google Gemini API</option></select></label><label>Model<input data-field="model" placeholder="Ví dụ: claude-3-5-haiku-latest"></label><label>API Key<input data-field="key" type="password" autocomplete="off" placeholder="Chỉ cần khi dùng API"></label><div class="provider-actions"><button type="button" data-action="apply">Áp dụng γ</button><button type="button" data-action="disconnect">Ngắt API (Về mặc định)</button></div><span class="provider-status">Đang dùng Aggressive Breacher Local AI</span><span class="provider-latency">Latency: — ms</span></section>
+      </div>
+      <p class="provider-warning">Lưu ý: gọi API trực tiếp từ trình duyệt phụ thuộc CORS và chính sách của nhà cung cấp. Không dùng API key có quyền nhạy cảm trên máy công cộng.</p>
+    </details>
+  </div>
+
+  <!-- INSPECTOR + 4 SEATS + ARENA CANVAS -->
+  <div class="card arena-panel">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">LIVE MATCH <span class="eyebrow-divider">/</span> SPECTATOR VIEW</div>
+        <h2>Chiến trường <span class="heading-index">01</span></h2>
+      </div>
+      <div class="arena-readout"><span class="readout-dot"></span> MÔ PHỎNG TRỰC TIẾP <span class="readout-divider"></span> 768 × 512 PX</div>
+    </div>
+    <div class="inspector-bar">
+      <div class="ai-tabs">
+        <button class="ai-tab active" data-ai="alpha"><span class="tank-token alpha-token">α</span> SOI TANK ALPHA</button>
+        <button class="ai-tab" data-ai="beta"><span class="tank-token beta-token">β</span> SOI TANK BETA</button>
+        <button class="ai-tab" data-ai="gamma"><span class="tank-token gamma-token">γ</span> SOI TANK GAMMA</button>
+      </div>
+      <div class="layer-toggles">
+        <span class="control-caption">LỚP HIỂN THỊ</span>
+        <button id="togMem" class="active"><i class="layer-symbol memory-symbol"></i> Vùng nhớ</button>
+        <button id="togThreat" class="active"><i class="layer-symbol threat-symbol"></i> Nguy hiểm</button>
+        <button id="togLidar" class="active"><i class="layer-symbol lidar-symbol"></i> LIDAR</button>
+        <button id="togPath" class="active"><i class="layer-symbol path-symbol"></i> A*</button>
+      </div>
+    </div>
+
+    <!-- TOP 2 OBSERVER SEATS -->
+    <div class="seats-row">
+      <div class="seat-card" id="seat-0">
+        <div class="seat-head"><span>GHẾ 01 (QUAN SÁT)</span><span id="seat-status-0">TRỐNG</span></div>
+        <div class="seat-body" id="seat-body-0">Sẵn sàng đón AI nghỉ học</div>
+        <div class="progress-mini"><div id="seat-prog-0"></div></div>
+      </div>
+      <div class="seat-card" id="seat-1">
+        <div class="seat-head"><span>GHẾ 02 (QUAN SÁT)</span><span id="seat-status-1">TRỐNG</span></div>
+        <div class="seat-body" id="seat-body-1">Sẵn sàng đón AI nghỉ học</div>
+        <div class="progress-mini"><div id="seat-prog-1"></div></div>
+      </div>
+    </div>
+
+    <!-- 6-LAYER ARENA CANVAS -->
+    <div class="canvas-wrap">
+      <canvas id="arenaCanvas" width="768" height="512"></canvas>
+      <div class="legend-bar">
+        <span><i class="dot" style="background:#34d399"></i>Góc Nấp/Thò</span>
+        <span><i class="dot" style="background:#f59e0b"></i>Ngã Tư</span>
+        <span><i class="dot" style="background:#ef4444"></i>Hỏa Lực / Nổ Bom</span>
+        <span><i class="dot" style="background:#64748b"></i>Vách Mỏng (1 Bom)</span>
+        <span><i class="dot" style="background:#94a3b8"></i>Bê Tông (2 Bom)</span>
+        <span><i class="dot" style="background:#38bdf8"></i>Lõi Titan</span>
+        <span><i class="dot" style="background:#10b981;border-radius:50%"></i>+40 HP</span>
+        <span><i class="dot" style="background:#3b82f6;border-radius:50%"></i>+50 Khiên</span>
+      </div>
+    </div>
+
+    <!-- BOTTOM 2 OBSERVER SEATS -->
+    <div class="seats-row">
+      <div class="seat-card" id="seat-2">
+        <div class="seat-head"><span>GHẾ 03 (QUAN SÁT)</span><span id="seat-status-2">TRỐNG</span></div>
+        <div class="seat-body" id="seat-body-2">Sẵn sàng đón AI nghỉ học</div>
+        <div class="progress-mini"><div id="seat-prog-2"></div></div>
+      </div>
+      <div class="seat-card" id="seat-3">
+        <div class="seat-head"><span>GHẾ 04 (QUAN SÁT)</span><span id="seat-status-3">TRỐNG</span></div>
+        <div class="seat-body" id="seat-body-3">Sẵn sàng đón AI nghỉ học</div>
+        <div class="progress-mini"><div id="seat-prog-3"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROSTER & COMPACT NEURAL NET -->
+  <div class="mid-grid">
+    <div class="card ai-roster" id="aiRoster"></div>
+    <div class="card nn-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:12px;">MẠNG NƠ-RON PHẢN XẠ (6→5→4)</strong>
+        <span id="nnOwnerLabel" style="font-size:11px;color:var(--alpha);font-weight:700;">TANK α</span>
+      </div>
+      <canvas id="nnCanvas" width="340" height="175"></canvas>
+      <div id="nnMeta" style="font-size:11px;color:var(--muted);margin-top:4px;">Cập nhật W1/W2: 0 • Tín hiệu thực thi: 0%</div>
+    </div>
+  </div>
+
+  <!-- 3 LOGS - STRICTLY 3 SLOTS EACH -->
+  <div class="logs-stack">
+    <div class="card">
+      <div class="log-section-title">
+        <span>LOG 1: SUY NGHĨ & QUYẾT ĐỊNH CỦA AI (3 Ô)</span>
+        <span id="logClock" style="color:var(--muted);font-weight:600;">Sync: 350ms</span>
+      </div>
+      <div class="log-3-grid" id="log1Grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="log-section-title">
+        <span>LOG 2: QUÉT MAP & ĐỒNG BỘ VẬT CẢN (3 Ô)</span>
+        <span style="color:var(--muted);font-weight:600;">LIDAR + WALL_DESTROYED</span>
+      </div>
+      <div class="log-3-grid" id="log2Grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="log-section-title">
+        <span>LOG 3: TỰ CHỈNH SỬA & THỰC THI VÙNG NHỚ (3 Ô)</span>
+        <span style="color:var(--muted);font-weight:600;">Persistent Brain v1</span>
+      </div>
+      <div class="log-3-grid" id="log3Grid"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
